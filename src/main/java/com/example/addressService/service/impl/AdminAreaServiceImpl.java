@@ -5,6 +5,8 @@ import com.example.addressService.domain.enumeration.AdminLevel;
 import com.example.addressService.dto.AdminAreaCreateRequest;
 import com.example.addressService.dto.AdminAreaResponse;
 import com.example.addressService.dto.AdminAreaUpdateRequest;
+import com.example.addressService.exception.DuplicateAdminAreaException;
+import com.example.addressService.exception.ParentNotFoundException;
 import lombok.RequiredArgsConstructor;
 import com.example.addressService.mapper.AdminAreaMapper;
 import org.springframework.stereotype.Service;
@@ -47,7 +49,7 @@ public class AdminAreaServiceImpl implements AdminAreaService {
                     if(exists){
                         return Mono.empty();
                     }else {
-                        return Mono.error(new IllegalAccessError("Parent code not found: "+candidate.getParentCode()));
+                        return Mono.error(new ParentNotFoundException("Parent code not found: "+candidate.getParentCode()));
                     }
                 });
 
@@ -58,7 +60,7 @@ public class AdminAreaServiceImpl implements AdminAreaService {
         return adminAreaRepository.existsById(candidate.getCode())
                 .flatMap(exits -> {
                     if(exits){
-                        return Mono.error(new IllegalAccessError("AdminArea  already exists: "+candidate.getCode()));
+                        return Mono.error(new DuplicateAdminAreaException("AdminArea  already exists: "+candidate.getCode()));
                     }else {
                         return Mono.empty();
                     }

@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.data.mongodb.config.EnableReactiveMongoAuditing;
 
-@EnableReactiveMongoAuditing
+
 @SpringBootApplication
 public class AddressServiceApplication {
 
