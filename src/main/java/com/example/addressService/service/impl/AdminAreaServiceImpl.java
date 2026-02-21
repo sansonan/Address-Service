@@ -5,10 +5,10 @@ import com.example.addressService.domain.enumeration.AdminLevel;
 import com.example.addressService.dto.AdminAreaCreateRequest;
 import com.example.addressService.dto.AdminAreaResponse;
 import com.example.addressService.dto.AdminAreaUpdateRequest;
-import com.example.addressService.exception.DuplicateAdminAreaException;
-import com.example.addressService.exception.ParentNotFoundException;
+import com.example.addressService.exception.*;
 import lombok.RequiredArgsConstructor;
 import com.example.addressService.mapper.AdminAreaMapper;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import reactor.core.publisher.Flux;
@@ -17,12 +17,15 @@ import com.example.addressService.repository.AdminAreaRepository;
 import com.example.addressService.service.AdminAreaService;
 import com.example.addressService.validator.AdminAreaValidator;
 
+import java.util.Objects;
+
 @Service
 @RequiredArgsConstructor
 public class AdminAreaServiceImpl implements AdminAreaService {
     private final AdminAreaRepository adminAreaRepository;
     private final AdminAreaValidator validator;
     private final AdminAreaMapper mapper;
+    private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.ASC, "code");
 
     @Override
     public Mono<AdminAreaResponse> create(AdminAreaCreateRequest dto) {
@@ -69,12 +72,30 @@ public class AdminAreaServiceImpl implements AdminAreaService {
 
     @Override
     public Mono<AdminAreaResponse> get(String code) {
-        return null;
+        return adminAreaRepository.findById(code)
+                .switchIfEmpty(Mono.error(new AdminAreaNotFoundException("Parent code not found: "+code)))
+                .map(mapper::toResponse);
+
     }
 
+    // 1. exist
+    //2. no children
     @Override
     public Mono<Void> delete(String code) {
-        return null;
+        return  adminAreaRepository.existsById(code)
+                .flatMap(exists -> {
+                    if(!exists){
+                      return Mono.error(new AdminAreaNotFoundException(code));
+                    }
+                     return adminAreaRepository.existsByParentCode(code)
+                            .flatMap(hasChildren ->{
+                                if(hasChildren){
+                                    return Mono.error(new ChildrenExistException(code));
+                                }
+                               return adminAreaRepository.deleteById(code);
+                            });
+                });
+
     }
 
     @Override
@@ -84,7 +105,23 @@ public class AdminAreaServiceImpl implements AdminAreaService {
 
     @Override
     public Flux<AdminAreaResponse> list(AdminLevel level, String parentCode) {
-        return null;
+        final boolean hasLevel = Objects.nonNull(level);
+        final boolean hasParentCode = Objects.nonNull(parentCode);
+        if(hasLevel && hasParentCode){
+            return adminAreaRepository.findByLevelAndParentCode(level, parentCode, DEFAULT_SORT)
+                    .map(mapper::toResponse);
+        }
+        if(hasLevel){
+            return adminAreaRepository.findByLevel(level, DEFAULT_SORT)
+                    .map(mapper::toResponse);
+        }
+        if(hasParentCode){
+            return adminAreaRepository.findByParentCode(parentCode, DEFAULT_SORT)
+                    .map(mapper::toResponse);
+        }
+
+        return adminAreaRepository.findAll(DEFAULT_SORT).map(mapper::toResponse);
+
     }
 
     private Mono<Void> checkParentCodeExists(final AdminArea candidate){
