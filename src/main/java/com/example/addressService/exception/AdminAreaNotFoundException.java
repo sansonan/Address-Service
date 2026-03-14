@@ -1,8 +1,10 @@
 package com.example.addressService.exception;
 
+import com.example.addressService.domain.enumeration.Outcome;
+
 public class AdminAreaNotFoundException extends AdminAreaException{
 
     public AdminAreaNotFoundException(String code) {
-        super("Admin area not found: " + code);
+        super(Outcome.OTHER, "Admin area not found: " + code);
     }
 }
